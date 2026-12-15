@@ -15,7 +15,7 @@ A single-page dashboard that monitors an ad exchange's daily economics by buyer.
   - traffic-shaping candidates
   - a margin forecast below the floor
 - **What moved GP:** each buyer's GP change over the last 30 days vs the prior 30, split into volume, price and margin effects.
-- **Ten Grafana-style charts:** daily values with a 7-day average, a trend line and a forecast with an 80% band. Hover for values; click a legend row to hide or show a series.
+- **Eight Grafana-style charts:** daily values with a 7-day average, a trend line and a forecast with an 80% band. Hover for values; click a legend row to hide or show a series.
 - **Buyer scorecard:** the last 7 days against the prior 28, flagged with the same rules as the alerts.
 
 ## Data
