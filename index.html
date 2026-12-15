@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exchange Health Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: dark;
+  --blue-900:#00042b; --blue-800:#0c124a; --blue-700:#1a2379; --blue-500:#1666ef; --blue-400:#4c7eff;
+  --blue-200:#a0c0f8; --blue-50:#e7effd; --purple-700:#421f7a; --turq-500:#00ffd0; --turq-600:#00cca7;
+  --yellow-500:#ffb82b; --yellow-700:#ff7a00; --red:#ff4d6a;
+  --text:#f1f2f4; --text-2:#abafba; --text-3:#8f95a3; --grid:rgba(255,255,255,.07); --line:rgba(160,192,248,.14);
+  --panel:#0c124a; --panel-2:#0a0f3f; --bg:#00042b;
+  --s1:#4c7eff; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#9887ef;
+  --font: Rubik, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px}
+body{background:radial-gradient(1200px 500px at 10% -10%, rgba(22,102,239,.25), transparent 60%),
+     radial-gradient(900px 400px at 100% 0%, rgba(66,31,122,.35), transparent 60%), var(--bg); min-height:100vh}
+a{color:var(--blue-200)}
+header{position:sticky;top:0;z-index:20;background:rgba(0,4,43,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:12px 20px;max-width:1600px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{font-size:18px;font-weight:700;margin:0;letter-spacing:.2px}
+.brand small{display:block;color:var(--text-3);font-size:12px;font-weight:400;margin-top:2px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{background:none;border:0;color:var(--text-2);font:500 13px var(--font);padding:6px 12px;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--blue-500);color:#fff}
+label.ctl{display:flex;align-items:center;gap:6px;color:var(--text-3);font-size:12px}
+select,input[type=number]{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:13px var(--font)}
+input[type=number]{width:74px}
+.btn{background:var(--blue-500);color:#fff;border:0;border-radius:12px;padding:8px 14px;font:500 13px var(--font);cursor:pointer}
+.btn.ghost{background:transparent;border:2px solid rgba(241,242,244,.6);color:var(--text)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 10px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--turq-600);box-shadow:0 0 0 3px rgba(0,204,167,.18)}
+main{max-width:1600px;margin:0 auto;padding:16px 20px 40px}
+.grid{display:grid;gap:12px}
+.g-stats{grid-template-columns:repeat(7,minmax(0,1fr))}
+.g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g-alerts{grid-template-columns:3fr 2fr}
+.row{margin-top:12px}
+.panel{background:linear-gradient(180deg,rgba(255,255,255,.02),transparent 40%),var(--panel);border:1px solid var(--line);border-radius:12px;position:relative;min-width:0}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px 0}
+.ph h3{margin:0;font-size:13px;font-weight:500;color:var(--text)}
+.ph .sub{font-size:11px;color:var(--text-3)}
+.pb{padding:8px 10px 10px}
+.stat{padding:12px 14px 8px}
+.stat .lbl{font-size:12px;color:var(--text-2)}
+.stat .val{font-size:26px;font-weight:600;margin:6px 0 2px;letter-spacing:-.3px}
+.stat .delta{font-size:12px;color:var(--text-3)}
+.stat svg{display:block;margin-top:6px}
+.up{color:var(--turq-600)} .down{color:var(--yellow-700)} .bad{color:var(--red)} .warn{color:var(--yellow-500)}
+.chart{position:relative}
+.chart svg{display:block;width:100%}
+.legend{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
+.legend th{color:var(--text-3);font-weight:400;text-align:right;padding:3px 6px}
+.legend th:first-child{text-align:left}
+.legend td{text-align:right;padding:3px 6px;color:var(--text-2);border-top:1px solid var(--grid);font-variant-numeric:tabular-nums}
+.legend td:first-child{text-align:left;color:var(--text);cursor:pointer;white-space:nowrap}
+.legend tr.off td{opacity:.35}
+.sw{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle}
+.tip{position:absolute;pointer-events:none;background:rgba(0,4,43,.96);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;min-width:150px;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none}
+.tip b{display:block;margin-bottom:4px;font-weight:500}
+.tip div{display:flex;justify-content:space-between;gap:14px;color:var(--text-2)}
+.tip div span:last-child{color:var(--text);font-variant-numeric:tabular-nums}
+.alerts{list-style:none;margin:0;padding:4px 10px 10px;max-height:430px;overflow:auto}
+.alerts li{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:10px 6px;border-top:1px solid var(--grid)}
+.alerts li:first-child{border-top:0}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;border-radius:8px;padding:4px 8px;height:fit-content;letter-spacing:.3px}
+.chip.critical{background:rgba(255,77,106,.16);color:var(--red)}
+.chip.serious{background:rgba(255,122,0,.16);color:var(--yellow-700)}
+.chip.warning{background:rgba(255,184,43,.16);color:var(--yellow-500)}
+.chip.info{background:rgba(160,192,248,.14);color:var(--blue-200)}
+.chip.ok{background:rgba(0,204,167,.15);color:var(--turq-600)}
+.alerts .t{font-weight:500}
+.alerts .e{color:var(--text-2);font-size:12px;margin-top:3px}
+.alerts .a{color:var(--text-3);font-size:12px;margin-top:3px}
+.badges{display:flex;gap:6px}
+.summary{margin:8px 14px 0;padding:10px 12px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;font-size:13px;color:var(--text-2);line-height:1.45}
+.summary b{color:var(--text);font-weight:500}
+.decomp{width:100%;border-collapse:collapse;font-size:12px}
+.decomp th{color:var(--text-3);font-weight:400;padding:4px 6px;text-align:center}
+.decomp th:first-child{text-align:left}
+.decomp td{padding:5px 6px;border-top:1px solid var(--grid);font-variant-numeric:tabular-nums}
+.decomp td:first-child{white-space:nowrap}
+.decomp td.num{text-align:right;color:var(--text)}
+.dbar{position:relative;height:18px;background:rgba(255,255,255,.03);border-radius:4px}
+.dbar .mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.18)}
+.dbar .f{position:absolute;top:3px;bottom:3px;border-radius:4px}
+.dbar .v{position:absolute;top:1px;font-size:10px;color:var(--text-2)}
+.btable{width:100%;border-collapse:collapse;font-size:12.5px}
+.btable th{color:var(--text-3);font-weight:400;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+.btable th:first-child,.btable td:first-child{text-align:left}
+.btable td{text-align:right;padding:7px 8px;border-top:1px solid var(--grid);font-variant-numeric:tabular-nums}
+.tblwrap{overflow-x:auto;padding:6px 10px 10px}
+.flags{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
+#loader{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,4,43,.92);z-index:50}
+#loader .box{max-width:560px;text-align:center;padding:36px;border:2px dashed rgba(160,192,248,.4);border-radius:16px;background:var(--panel)}
+#loader h2{margin:0 0 8px;font-size:22px}
+#loader p{color:var(--text-2);line-height:1.5}
+footer{color:var(--text-3);font-size:12px;line-height:1.55;margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+footer b{color:var(--text-2);font-weight:500}
+@media (max-width:1300px){.g-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:980px){.g-2,.g-alerts{grid-template-columns:1fr}.g-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){main{padding:12px 16px 32px}.bar{padding:10px 16px}.stat .val{font-size:22px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1666ef"/><stop offset="1" stop-color="#421f7a"/></linearGradient></defs><rect width="34" height="34" rx="9" fill="url(#lg)"/><polyline points="7,23 13,16 18,19 27,9" fill="none" stroke="#00ffd0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><h1>Exchange Health Monitor</h1><small>Daily exchange economics, diagnostics and forecast</small></div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="range"><button data-v="30">30d</button><button data-v="60">60d</button><button data-v="90" class="on">90d</button></div>
+      <label class="ctl">Buyer <select id="buyer"><option value="All">All buyers</option></select></label>
+      <label class="ctl">Forecast <select id="horizon"><option value="14">14 days</option><option value="30" selected>30 days</option><option value="60">60 days</option></select></label>
+      <label class="ctl">Margin floor <input id="floor" type="number" step="0.5" value="18"> %</label>
+      <label class="ctl">Serving cost <input id="cost" type="number" step="100" value="1500"> $/bn</label>
+      <button class="btn ghost" id="reload">Load CSV</button>
+      <span class="pill" id="status"><span class="dot"></span><span id="statusText">Waiting for data</span></span>
+    </div>
+  </div>
+</header>
+
+<main id="app" hidden>
+  <section class="grid g-stats" id="stats"></section>
+
+  <section class="grid g-alerts row">
+    <div class="panel">
+      <div class="ph"><h3>Diagnostics: active alerts</h3><div class="badges" id="badges"></div></div>
+      <div class="summary" id="summary"></div>
+      <ul class="alerts" id="alerts"></ul>
+    </div>
+    <div class="panel">
+      <div class="ph"><h3>What moved GP: last 30 days vs prior 30 days</h3><span class="sub">Volume × price × margin</span></div>
+      <div class="pb" id="decomp"></div>
+    </div>
+  </section>
+
+  <section class="grid g-2 row">
+    <div class="panel"><div class="ph"><h3>Exchange GP per day</h3><span class="sub">Actual · 7-day average · trend + forecast (80% band)</span></div><div class="pb chart" id="c_gp"></div></div>
+    <div class="panel"><div class="ph"><h3>GP margin</h3><span class="sub">Against the margin floor</span></div><div class="pb chart" id="c_margin"></div></div>
+  </section>
+  <section class="grid g-2 row">
+    <div class="panel"><div class="ph"><h3>GP after serving cost per day</h3><span class="sub">GP minus bid requests × serving cost</span></div><div class="pb chart" id="c_gpas"></div></div>
+    <div class="panel"><div class="ph"><h3>Bid requests sent (bn/day)</h3><span class="sub">By buyer</span></div><div class="pb chart" id="c_req"></div></div>
+  </section>
+  <section class="grid g-2 row">
+    <div class="panel"><div class="ph"><h3>Impressions won (m/day)</h3><span class="sub">By buyer</span></div><div class="pb chart" id="c_imp"></div></div>
+    <div class="panel"><div class="ph"><h3>eCPM ($)</h3><span class="sub">By buyer</span></div><div class="pb chart" id="c_ecpm"></div></div>
+  </section>
+  <section class="grid g-2 row">
+    <div class="panel"><div class="ph"><h3>Timeout rate</h3><span class="sub">By buyer, with alert threshold</span></div><div class="pb chart" id="c_to"></div></div>
+    <div class="panel"><div class="ph"><h3>Bid rate</h3><span class="sub">By buyer, with shaping threshold</span></div><div class="pb chart" id="c_br"></div></div>
+  </section>
+
+  <section class="panel row">
+    <div class="ph"><h3>Buyer scorecard: last 7 days vs prior 28 days</h3><span class="sub">Flags use the same rules as the alerts</span></div>
+    <div class="tblwrap" id="table"></div>
+  </section>
+
+  <footer id="method"></footer>
+</main>
+
+<div id="loader"><div class="box">
+  <h2>Load the exchange data</h2>
+  <p>This page reads <b>exchange_daily_metrics.csv</b> from the same folder. Browsers block that when a page is opened straight from disk, so choose the file below or drop it here. Served from a web server, it loads and refreshes on its own.</p>
+  <p><button class="btn" id="pick">Choose CSV file</button></p>
+  <input type="file" id="file" accept=".csv,text/csv" hidden>
+</div></div>
+
+<script>
+'use strict';
+const CSV_NAME = 'exchange_daily_metrics.csv';
+const PALETTE = ['#4c7eff','#e76624','#00a888','#d28e05','#e24d8b','#9887ef'];
+const C = {actual:'#4c7eff', avg:'#a0c0f8', fc:'#00ffd0', red:'#ff4d6a', warn:'#ffb82b', ok:'#00cca7', serious:'#ff7a00', text3:'#8f95a3', grid:'rgba(255,255,255,.07)'};
+const RULES = {toLevel:0.08, timeoutPP:0.03, timeoutX:2, volDrop:0.10, priceUp:0.10, bidDrop:0.20, conc:0.5, shapeBR:0.15, shapeX:2, recent:7, base:28};
+const S = {raw:null, dates:[], buyers:[], byKey:new Map(), range:90, buyer:'All', horizon:30, floor:0.18, cost:1500, hidden:{}, source:''};
+
+/* ---------- data ---------- */
+function parseCSV(text){
+  const lines = text.trim().split(/\r?\n/);
+  const head = lines[0].split(',').map(h=>h.trim());
+  const need = ['date','buyer','bid_requests_bn','bid_rate','timeout_rate','impressions_m','buyer_spend_usd','publisher_payout_usd'];
+  const miss = need.filter(n=>!head.includes(n));
+  if(miss.length) throw new Error('CSV is missing columns: '+miss.join(', '));
+  const ix = Object.fromEntries(head.map((h,i)=>[h,i]));
+  return lines.slice(1).filter(l=>l.trim()).map(l=>{
+    const c = l.split(',');
+    return {date:c[ix.date].trim(), buyer:c[ix.buyer].trim(), req:+c[ix.bid_requests_bn], br:+c[ix.bid_rate], to:+c[ix.timeout_rate],
+            imp:+c[ix.impressions_m], spend:+c[ix.buyer_spend_usd], pay:+c[ix.publisher_payout_usd]};
+  });
+}
+function ingest(text, source){
+  const rows = parseCSV(text);
+  S.raw = rows; S.source = source;
+  S.dates = [...new Set(rows.map(r=>r.date))].sort();
+  S.buyers = [...new Set(rows.map(r=>r.buyer))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  S.byKey = new Map(rows.map(r=>[r.date+'|'+r.buyer, r]));
+  const sel = document.getElementById('buyer');
+  const cur = S.buyer;
+  sel.innerHTML = '<option value="All">All buyers</option>' + S.buyers.map(b=>`<option>${b}</option>`).join('');
+  sel.value = S.buyers.includes(cur) ? cur : 'All'; S.buyer = sel.value;
+  document.getElementById('loader').style.display='none';
+  document.getElementById('app').hidden = false;
+  const now = new Date();
+  document.getElementById('statusText').textContent = `${source} · ${S.dates.length} days to ${S.dates[S.dates.length-1]} · checked ${now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;
+  render();
+}
+function aggDay(date, buyers){
+  const a = {req:0,bids:0,toReq:0,imp:0,spend:0,pay:0};
+  for(const b of buyers){
+    const r = S.byKey.get(date+'|'+b); if(!r) continue;
+    a.req+=r.req; a.bids+=r.req*r.br; a.toReq+=r.req*r.to; a.imp+=r.imp; a.spend+=r.spend; a.pay+=r.pay;
+  }
+  return finish(a);
+}
+function finish(a){
+  a.gp = a.spend-a.pay; a.margin = a.spend? a.gp/a.spend : 0;
+  a.br = a.req? a.bids/a.req : 0; a.to = a.req? a.toReq/a.req : 0;
+  a.ecpm = a.imp? a.spend/(a.imp*1000) : 0;
+  a.serving = a.req*S.cost; a.gpas = a.gp - a.serving; a.gpPerBn = a.req? a.gp/a.req : 0;
+  return a;
+}
+function aggWindow(dates, buyers){
+  const a = {req:0,bids:0,toReq:0,imp:0,spend:0,pay:0};
+  for(const d of dates){ const x = aggDay(d,buyers); a.req+=x.req; a.bids+=x.bids; a.toReq+=x.toReq; a.imp+=x.imp; a.spend+=x.spend; a.pay+=x.pay; }
+  const f = finish(a); f.days = dates.length; return f;
+}
+const selBuyers = ()=> S.buyer==='All' ? S.buyers : [S.buyer];
+const rangeDates = ()=> S.dates.slice(-S.range);
+
+/* ---------- forecasting ---------- */
+function movingAvg(v, n=7){ return v.map((_,i)=> i<n-1 ? null : v.slice(i-n+1,i+1).reduce((s,x)=>s+x,0)/n); }
+function linreg(y){ const n=y.length, xm=(n-1)/2, ym=y.reduce((s,v)=>s+v,0)/n; let sxy=0,sxx=0; y.forEach((v,i)=>{sxy+=(i-xm)*(v-ym); sxx+=(i-xm)**2}); const b=sxx?sxy/sxx:0; return {a:ym-b*xm, b}; }
+function forecast(values, dates, horizon, seasonal){
+  const n = values.length, fitN = Math.min(28, n);
+  let f = new Array(7).fill(1);
+  if(seasonal && n>=21){
+    const ma = values.map((_,i)=> (i<3||i>n-4)? null : values.slice(i-3,i+4).reduce((s,x)=>s+x,0)/7);
+    const acc = Array.from({length:7},()=>[]);
+    values.forEach((v,i)=>{ if(ma[i]) acc[new Date(dates[i]+'T00:00:00Z').getUTCDay()].push(v/ma[i]); });
+    f = acc.map(a=> a.length? a.reduce((s,x)=>s+x,0)/a.length : 1);
+    const m = f.reduce((s,x)=>s+x,0)/7; f = f.map(x=>x/m);
+  }
+  const dowOf = ds => new Date(ds+'T00:00:00Z').getUTCDay();
+  const des = values.map((v,i)=> v / f[dowOf(dates[i])]);
+  const tail = des.slice(n-fitN);
+  const {a,b} = linreg(tail);
+  const resid = tail.map((v,i)=> v-(a+b*i));
+  const sd = Math.sqrt(resid.reduce((s,r)=>s+r*r,0)/Math.max(1,fitN-2));
+  const trend = values.map((_,i)=> i<n-fitN? null : (a+b*(i-(n-fitN))));
+  const fdates=[], fc=[], lo=[], hi=[];
+  for(let h=1; h<=horizon; h++){
+    const d = addDays(dates[n-1], h); fdates.push(d);
+    const base = a+b*(fitN-1+h), sf = f[dowOf(d)], w = 1.2816*sd*Math.sqrt(1+h/fitN);
+    fc.push(base*sf); lo.push((base-w)*sf); hi.push((base+w)*sf);
+  }
+  return {trend, fdates, fc, lo, hi, slope:b};
+}
+function addDays(ds, k){ const d=new Date(ds+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+k); return d.toISOString().slice(0,10); }
+
+/* ---------- formatting ---------- */
+const fmtUSD = v => { const a=Math.abs(v); const s=v<0?'-':''; return a>=1e6? s+'$'+(a/1e6).toFixed(2)+'M' : a>=1e3? s+'$'+(a/1e3).toFixed(a>=1e5?0:1)+'k' : s+'$'+a.toFixed(0); };
+const fmtPct = (v,d=1)=> (v*100).toFixed(d)+'%';
+const fmtNum = (v,d=0)=> v.toLocaleString(undefined,{minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtSigned = (v,f)=> (v>0?'+':'')+f(v);
+const shortDate = ds => { const d=new Date(ds+'T00:00:00Z'); return d.toLocaleDateString(undefined,{month:'short', day:'numeric', timeZone:'UTC'}); };
+
+/* ---------- SVG line chart (Grafana-style) ---------- */
+function niceTicks(min, max, count=5){
+  if(min===max){ max=min+1; }
+  const span=max-min, step0=span/count, mag=Math.pow(10,Math.floor(Math.log10(step0)));
+  const step=[1,2,2.5,5,10].map(m=>m*mag).find(s=>span/s<=count) || 10*mag;
+  const lo=Math.floor(min/step)*step, hi=Math.ceil(max/step)*step, t=[];
+  for(let v=lo; v<=hi+step/2; v+=step) t.push(+v.toFixed(10));
+  return t;
+}
+function lineChart(id, cfg){
+  const el = document.getElementById(id);
+  const W = Math.max(280, el.clientWidth-20), H = cfg.height||230, m = {l:58,r:14,t:12,b:26};
+  const iw = W-m.l-m.r, ih = H-m.t-m.b;
+  const xd = cfg.dates, N = xd.length;
+  const hid = S.hidden[id] || (S.hidden[id]={});
+  const vis = cfg.series.filter(s=>!hid[s.name]);
+  let vals = [];
+  vis.forEach(s=> s.values.forEach(v=> v!=null && vals.push(v)));
+  (cfg.bands||[]).forEach(b=>{ b.lo.forEach(v=>v!=null&&vals.push(v)); b.hi.forEach(v=>v!=null&&vals.push(v)); });
+  (cfg.thresholds||[]).forEach(t=>vals.push(t.v));
+  if(!vals.length) vals=[0,1];
+  let ymin = Math.min(...vals), ymax = Math.max(...vals);
+  if(cfg.zero!==false) ymin = Math.min(0,ymin);
+  const pad=(ymax-ymin)*0.08||1; if(cfg.zero===false) ymin-=pad; ymax+=pad;
+  const ticks = niceTicks(ymin,ymax,5); const y0=ticks[0], y1=ticks[ticks.length-1];
+  const X = i => m.l + (N<=1?0: i*iw/(N-1)), Y = v => m.t + ih - (v-y0)/(y1-y0)*ih;
+  let g = '';
+  g += `<defs>${vis.filter(s=>s.area).map((s,k)=>`<linearGradient id="${id}_g${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.color}" stop-opacity=".32"/><stop offset="1" stop-color="${s.color}" stop-opacity="0"/></linearGradient>`).join('')}</defs>`;
+  ticks.forEach(t=>{ g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${C.grid}"/><text x="${m.l-8}" y="${Y(t)+4}" text-anchor="end" fill="${C.text3}" font-size="11">${cfg.fmt(t)}</text>`; });
+  const step = Math.max(1, Math.round(N/7));
+  for(let i=0;i<N;i+=step){ g+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" fill="${C.text3}" font-size="11">${shortDate(xd[i])}</text>`; }
+  (cfg.thresholds||[]).forEach(t=>{
+    if(t.shadeBelow) g+=`<rect x="${m.l}" y="${Y(t.v)}" width="${iw}" height="${m.t+ih-Y(t.v)}" fill="${t.color}" opacity=".07"/>`;
+    if(t.shadeAbove) g+=`<rect x="${m.l}" y="${m.t}" width="${iw}" height="${Y(t.v)-m.t}" fill="${t.color}" opacity=".07"/>`;
+    g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t.v)}" y2="${Y(t.v)}" stroke="${t.color}" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W-m.r-4}" y="${Y(t.v)-5}" text-anchor="end" fill="${t.color}" font-size="11">${t.label}</text>`;
+  });
+  if(cfg.nowIndex!=null){ const x=X(cfg.nowIndex); g+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+ih}" stroke="rgba(255,255,255,.25)" stroke-dasharray="2 3"/><text x="${x+4}" y="${m.t+10}" fill="${C.text3}" font-size="10">today</text>`; }
+  (cfg.bands||[]).forEach(b=>{
+    if(hid[b.of]) return;
+    const pts=[]; b.hi.forEach((v,i)=>{ if(v!=null) pts.push(`${X(i)},${Y(v)}`); });
+    for(let i=b.lo.length-1;i>=0;i--){ if(b.lo[i]!=null) pts.push(`${X(i)},${Y(b.lo[i])}`); }
+    g+=`<polygon points="${pts.join(' ')}" fill="${b.color}" opacity=".12"/>`;
+  });
+  let ak=0;
+  vis.forEach(s=>{
+    const segs=[]; let cur=[];
+    s.values.forEach((v,i)=>{ if(v==null){ if(cur.length) segs.push(cur); cur=[]; } else cur.push([X(i),Y(v)]); });
+    if(cur.length) segs.push(cur);
+    segs.forEach(seg=>{
+      const d = seg.map((p,j)=>(j?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join('');
+      if(s.area) g+=`<path d="${d}L${seg[seg.length-1][0]},${m.t+ih}L${seg[0][0]},${m.t+ih}Z" fill="url(#${id}_g${ak})"/>`;
+      g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width||2}" ${s.dash?`stroke-dasharray="${s.dash}"`:''} stroke-linejoin="round" stroke-linecap="round" opacity="${s.opacity||1}"/>`;
+    });
+    if(s.area) ak++;
+  });
+  g += `<line id="${id}_x" x1="0" x2="0" y1="${m.t}" y2="${m.t+ih}" stroke="rgba(255,255,255,.35)" visibility="hidden"/><g id="${id}_dots"></g>`;
+  g += `<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" id="${id}_hit"/>`;
+  let legend = '';
+  if(cfg.legend!==false){
+    legend = `<table class="legend"><tr><th>Series</th><th>Mean</th><th>Min</th><th>Max</th><th>Last</th></tr>` +
+      cfg.series.filter(s=>!s.noLegend).map(s=>{
+        const v = (s.name==='Forecast' && cfg.nowIndex!=null ? s.values.slice(cfg.nowIndex+1) : s.values.slice(0,cfg.nowIndex!=null?cfg.nowIndex+1:undefined)).filter(x=>x!=null);
+        const mean = v.length? v.reduce((a,b)=>a+b,0)/v.length : 0;
+        return `<tr class="${hid[s.name]?'off':''}" data-s="${encodeURIComponent(s.name)}"><td><span class="sw" style="background:${s.color}"></span>${s.name}</td><td>${v.length?cfg.fmt(mean):'–'}</td><td>${v.length?cfg.fmt(Math.min(...v)):'–'}</td><td>${v.length?cfg.fmt(Math.max(...v)):'–'}</td><td>${v.length?cfg.fmt(v[v.length-1]):'–'}</td></tr>`;
+      }).join('') + `</table>`;
+  }
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${cfg.title||id}">${g}</svg><div class="tip"></div>${legend}`;
+  el.querySelectorAll('.legend tr[data-s]').forEach(tr=> tr.addEventListener('click', ()=>{ const n=decodeURIComponent(tr.dataset.s); hid[n]=!hid[n]; render(); }));
+  const hit = el.querySelector(`#${id}_hit`), xl = el.querySelector(`#${id}_x`), dots = el.querySelector(`#${id}_dots`), tip = el.querySelector('.tip'), svg = el.querySelector('svg');
+  hit.addEventListener('mousemove', ev=>{
+    const r = svg.getBoundingClientRect(), px = (ev.clientX-r.left)*W/r.width;
+    const i = Math.max(0, Math.min(N-1, Math.round((px-m.l)/iw*(N-1))));
+    xl.setAttribute('x1',X(i)); xl.setAttribute('x2',X(i)); xl.setAttribute('visibility','visible');
+    let dh='', rows='';
+    vis.forEach(s=>{ const v=s.values[i]; if(v==null) return; dh+=`<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${s.color}" stroke="#0c124a" stroke-width="2"/>`; rows+=`<div><span><span class="sw" style="background:${s.color}"></span>${s.name}</span><span>${cfg.fmt(v)}</span></div>`; });
+    (cfg.bands||[]).forEach(b=>{ if(b.lo[i]!=null && !hid[b.of]) rows+=`<div><span>80% range</span><span>${cfg.fmt(b.lo[i])} – ${cfg.fmt(b.hi[i])}</span></div>`; });
+    dots.innerHTML = dh;
+    tip.innerHTML = `<b>${shortDate(xd[i])}${cfg.nowIndex!=null && i>cfg.nowIndex ? ' · forecast':''}</b>${rows}`;
+    tip.style.display='block';
+    const left = (X(i)/W)*r.width + 14; tip.style.left = (left + 190 > r.width ? left-200 : left) + 'px'; tip.style.top = '24px';
+  });
+  hit.addEventListener('mouseleave', ()=>{ xl.setAttribute('visibility','hidden'); dots.innerHTML=''; tip.style.display='none'; });
+}
+function sparkline(values, color, w=180, h=34){
+  const v = values.filter(x=>x!=null); if(!v.length) return '';
+  const mn=Math.min(...v), mx=Math.max(...v), X=i=>i*w/(values.length-1), Y=x=>h-2-(x-mn)/((mx-mn)||1)*(h-4);
+  const d = values.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(x).toFixed(1)).join('');
+  const gid = 'sp'+Math.random().toString(36).slice(2,8);
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><path d="${d}L${w},${h}L0,${h}Z" fill="url(#${gid})"/><path d="${d}" fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+/* ---------- diagnostics ---------- */
+function windowsAt(end, kind){ // end = index of last day (inclusive); kind '30' = last 30 vs prior 30
+  const rn = kind==='30'? 30 : RULES.recent, bn = kind==='30'? 30 : RULES.base;
+  const r = S.dates.slice(Math.max(0,end-rn+1), end+1);
+  const b = S.dates.slice(Math.max(0,end-rn-bn+1), end-rn+1);
+  return {r,b};
+}
+const minEnd = kind => (kind==='30'? 60 : RULES.recent+RULES.base) - 1;
+const BUYER_RULES = [
+  {key:'timeout', sev:'critical', title:'Timeout spike',
+   test:(R,B)=> (R.to-B.to>=RULES.timeoutPP) || (B.to>0 && R.to>=RULES.timeoutX*B.to),
+   ev:(R,B)=>`Timeout rate ${fmtPct(R.to)} over the last 7 days vs ${fmtPct(B.to)} baseline (${fmtSigned((R.to-B.to)*100,v=>v.toFixed(1))} pp). ${fmtNum(R.req*R.to,2)}bn requests went unanswered this week.`,
+   act:'Send the buyer timeout data by region and endpoint; check tmax, routing and QPS caps on our side. Test lower request volume (shaping) to rule out load.'},
+  {key:'tolevel', sev:'critical', title:'Timeout rate above healthy level',
+   test:(R,B)=> R.to > RULES.toLevel,
+   ev:(R,B)=>`Timeout rate ${fmtPct(R.to)} over the last 7 days, above the ${fmtPct(RULES.toLevel,0)} alert level (baseline ${fmtPct(B.to)}).`,
+   act:'Treat as an integration incident: share timeouts by region and endpoint with the buyer, check our tmax and routing, and test lower request volume.'},
+  {key:'masked', sev:'serious', title:'Volume decline masked by price', win:'30',
+   test:(R,B)=> B.imp>0 && (R.imp/R.days)/(B.imp/B.days)-1<=-RULES.volDrop && B.ecpm>0 && R.ecpm/B.ecpm-1>=RULES.priceUp,
+   ev:(R,B)=>`Last 30 days vs prior 30: impressions ${fmtSigned((R.imp/R.days)/(B.imp/B.days)-1,fmtPct)} per day while eCPM ${fmtSigned(R.ecpm/B.ecpm-1,fmtPct)} (${'$'+B.ecpm.toFixed(2)} → ${'$'+R.ecpm.toFixed(2)}). Spend ${fmtSigned((R.spend/R.days)/(B.spend/B.days)-1,fmtPct)}.`,
+   act:'Do not read flat spend as healthy. If the price premium fades, GP falls with volume.'},
+  {key:'bidrate', sev:'warning', title:'Bid rate drop',
+   test:(R,B)=> B.br>0 && R.br/B.br-1<=-RULES.bidDrop,
+   ev:(R,B)=>`Bid rate ${fmtPct(R.br)} vs ${fmtPct(B.br)} baseline (${fmtSigned(R.br/B.br-1,fmtPct)}).`,
+   act:'Check whether the buyer changed targeting or budgets, or whether our traffic mix changed.'},
+  {key:'margin', sev:'warning', title:'Buyer margin below floor',
+   test:(R,B)=> R.margin < S.floor,
+   ev:(R,B)=>`GP margin ${fmtPct(R.margin)} vs ${fmtPct(S.floor)} floor on ${fmtUSD(R.spend)} spend this week.`,
+   act:'Check commercial terms and expiry date; any renewal needs a floor-checked fee.'},
+  {key:'shape', sev:'info', title:'Traffic-shaping candidate',
+   test:(R,B)=> R.br < RULES.shapeBR && R.gpPerBn < RULES.shapeX*S.cost,
+   ev:(R,B)=>`Bid rate ${fmtPct(R.br)} and GP of ${fmtUSD(R.gpPerBn)} per bn requests vs ${fmtUSD(S.cost)} serving cost.`,
+   act:'Run a shaping test with a 10% holdout; guardrail on impressions won and eCPM.'},
+];
+function since(rule, buyers, kind){
+  let start=null;
+  for(let e=S.dates.length-1; e>=minEnd(kind); e--){
+    const {r,b} = windowsAt(e, kind); const R=aggWindow(r,buyers), B=aggWindow(b,buyers);
+    if(rule(R,B)) start=e; else break;
+  }
+  return start;
+}
+function diagnose(){
+  const out=[]; const last=S.dates.length-1;
+  if(last < RULES.recent+RULES.base-1) return out;
+  const {r,b} = windowsAt(last);
+  const scope = S.buyer==='All'? S.buyers : [S.buyer];
+  for(const buyer of scope){
+    for(const rule of BUYER_RULES){
+      if(last < minEnd(rule.win)) continue;
+      const w = windowsAt(last, rule.win), R=aggWindow(w.r,[buyer]), B=aggWindow(w.b,[buyer]);
+      if(rule.test(R,B)){ const st=since(rule.test,[buyer],rule.win); out.push({sev:rule.sev, title:rule.title, who:buyer, ev:rule.ev(R,B), act:rule.act, since: st!=null? S.dates[st]: null}); }
+    }
+  }
+  // exchange-level
+  const ER=aggWindow(r,S.buyers), EB=aggWindow(b,S.buyers);
+  if(ER.margin < S.floor){
+    const st = since((R)=>R.margin<S.floor, S.buyers);
+    out.push({sev:'critical', title:'Exchange margin below floor', who:'Exchange', ev:`Exchange GP margin ${fmtPct(ER.margin)} over the last 7 days vs ${fmtPct(S.floor)} floor (baseline ${fmtPct(EB.margin)}).`, act:'Identify which buyers pull margin down (scorecard) and whether their terms are temporary.', since: st!=null?S.dates[st]:null});
+  }
+  // concentration of GP growth (last 30 vs prior 30)
+  if(S.dates.length>=60){
+    const r30=S.dates.slice(-30), p30=S.dates.slice(-60,-30);
+    const tot=aggWindow(r30,S.buyers).gp-aggWindow(p30,S.buyers).gp;
+    if(tot>0){
+      for(const buyer of S.buyers){
+        const d=aggWindow(r30,[buyer]).gp-aggWindow(p30,[buyer]).gp;
+        if(d/tot>RULES.conc && (S.buyer==='All'||S.buyer===buyer)) out.push({sev:'warning', title:'GP growth concentrated in one buyer', who:buyer, ev:`${buyer} delivered ${fmtPct(d/tot,0)} of the exchange's ${fmtUSD(tot)} GP increase (last 30 days vs prior 30).`, act:'Check how durable this buyer\'s volume is, and when its terms expire.', since:null});
+      }
+    }
+  }
+  // forecast-based
+  const ex = S.dates.map(d=>aggDay(d,S.buyers));
+  const mf = forecast(ex.map(x=>x.margin), S.dates, S.horizon, false);
+  const mAvg = mf.fc.reduce((s,x)=>s+x,0)/mf.fc.length;
+  if(mAvg < S.floor) out.push({sev:'warning', title:'Margin forecast stays below floor', who:'Exchange', ev:`Forecast exchange margin averages ${fmtPct(mAvg)} over the next ${S.horizon} days.`, act:'Without a change in mix or terms, the floor will not be recovered on trend.', since:null});
+  const order={critical:0,serious:1,warning:2,info:3};
+  return out.sort((a,b)=>order[a.sev]-order[b.sev]);
+}
+
+/* ---------- render ---------- */
+function render(){
+  if(!S.raw) return;
+  const buyers = selBuyers(), dates = rangeDates(), n = dates.length;
+  const daily = dates.map(d=>aggDay(d,buyers));
+  const W = aggWindow(dates,buyers);
+  const last = S.dates.length-1, {r,b} = windowsAt(last);
+  const R7 = aggWindow(r,buyers), B28 = aggWindow(b,buyers);
+  const perDay = (A,k)=> A[k]/A.days;
+  const dRel = (k)=> perDay(R7,k)/perDay(B28,k)-1;
+
+  // forecasts use the full history for stability
+  const allDaily = S.dates.map(d=>aggDay(d,buyers));
+  const gpF = forecast(allDaily.map(x=>x.gp), S.dates, S.horizon, true);
+  const gpasF = forecast(allDaily.map(x=>x.gpas), S.dates, S.horizon, true);
+  const mF = forecast(allDaily.map(x=>x.margin), S.dates, S.horizon, false);
+  const gp90 = forecast(allDaily.map(x=>x.gp), S.dates, 90, true);
+  const next90 = gp90.fc.reduce((s,x)=>s+x,0), last90 = allDaily.slice(-90).reduce((s,x)=>s+x.gp,0);
+  const toTarget = next90/(last90*1.1);
+
+  // stats
+  const stat = (lbl,val,delta,cls,spark,color)=>`<div class="panel stat"><div class="lbl">${lbl}</div><div class="val ${cls||''}">${val}</div><div class="delta">${delta}</div>${sparkline(spark,color)}</div>`;
+  const dtxt = (x,goodUp=true)=>`<span class="${(x>=0)===goodUp?'up':'down'}">${x>=0?'▲':'▼'} ${fmtPct(Math.abs(x))}</span> last 7d vs prior 28d`;
+  const ppTxt = (a,bb,goodUp=true)=>{const x=(a-bb)*100; return `<span class="${(x>=0)===goodUp?'up':'down'}">${x>=0?'▲':'▼'} ${Math.abs(x).toFixed(1)} pp</span> last 7d vs prior 28d`;};
+  document.getElementById('stats').innerHTML =
+    stat(`Exchange GP · ${n}d`, fmtUSD(W.gp), dtxt(dRel('gp')), '', daily.map(x=>x.gp), C.actual) +
+    stat(`GP margin · floor ${fmtPct(S.floor,0)}`, fmtPct(W.margin), ppTxt(R7.margin,B28.margin), W.margin<S.floor?'bad':'up', daily.map(x=>x.margin), W.margin<S.floor?C.red:C.ok) +
+    stat(`GP after serving · ${n}d`, fmtUSD(W.gpas), dtxt(dRel('gpas')), '', daily.map(x=>x.gpas), '#a0c0f8') +
+    stat(`Impressions won · ${n}d`, fmtNum(W.imp)+'m', dtxt(dRel('imp')), '', daily.map(x=>x.imp), PALETTE[2]) +
+    stat('eCPM', '$'+W.ecpm.toFixed(2), dtxt(R7.ecpm/B28.ecpm-1), '', daily.map(x=>x.ecpm), PALETTE[3]) +
+    stat('Timeout rate', fmtPct(W.to), ppTxt(R7.to,B28.to,false), R7.to-B28.to>=RULES.timeoutPP?'bad':'', daily.map(x=>x.to), PALETTE[1]) +
+    stat('Next 90d GP vs +10% goal', fmtPct(toTarget,0), `Trend forecast ${fmtUSD(next90)} vs ${fmtUSD(last90*1.1)} target; ignores contract expiries`, toTarget<1?'warn':'up', gp90.fc, C.fc);
+
+  // alerts
+  const al = diagnose();
+  const cnt = s=>al.filter(a=>a.sev===s).length;
+  document.getElementById('badges').innerHTML = ['critical','serious','warning','info'].map(s=>`<span class="chip ${s}">${cnt(s)} ${s}</span>`).join('');
+  const icon = {critical:'■', serious:'▲', warning:'●', info:'◆', ok:'✓'};
+  document.getElementById('alerts').innerHTML = al.length ? al.map(a=>`<li><span class="chip ${a.sev}">${icon[a.sev]} ${a.sev.toUpperCase()}</span><div><div class="t">${a.title} · ${a.who}</div><div class="e">${a.ev}${a.since?` Since ${shortDate(a.since)}.`:''}</div><div class="a">Next step: ${a.act}</div></div></li>`).join('')
+    : `<li><span class="chip ok">✓ OK</span><div><div class="t">No active alerts</div><div class="e">All rules pass for the current selection.</div></div></li>`;
+
+  // decomposition (last 30 vs prior 30)
+  const r30=S.dates.slice(-30), p30=S.dates.slice(-60,-30);
+  const parts = buyers.map(bu=>{
+    const A=aggWindow(p30,[bu]), Bq=aggWindow(r30,[bu]);
+    const vol=(Bq.imp-A.imp)*1000*A.ecpm*A.margin, price=Bq.imp*1000*(Bq.ecpm-A.ecpm)*A.margin, mar=Bq.spend*(Bq.margin-A.margin);
+    return {bu, vol, price, mar, tot:Bq.gp-A.gp};
+  });
+  const tot = parts.reduce((s,p)=>({vol:s.vol+p.vol, price:s.price+p.price, mar:s.mar+p.mar, tot:s.tot+p.tot}),{vol:0,price:0,mar:0,tot:0});
+  const mx = Math.max(1,...parts.flatMap(p=>[Math.abs(p.vol),Math.abs(p.price),Math.abs(p.mar),Math.abs(p.tot)]));
+  const bar = v=>{ const w=Math.abs(v)/mx*50; const pos=v>=0; return `<div class="dbar"><div class="mid"></div><div class="f" style="${pos?`left:50%`:`right:50%`};width:${w}%;background:${pos?C.ok:C.serious}"></div></div>`; };
+  document.getElementById('decomp').innerHTML = `<table class="decomp"><tr><th>Buyer</th><th>Volume</th><th>Price</th><th>Margin</th><th>Total GP change</th></tr>` +
+    parts.map(p=>`<tr><td>${p.bu}</td><td title="${fmtUSD(p.vol)}">${bar(p.vol)}</td><td title="${fmtUSD(p.price)}">${bar(p.price)}</td><td title="${fmtUSD(p.mar)}">${bar(p.mar)}</td><td class="num">${fmtSigned(p.tot,fmtUSD)}</td></tr>`).join('') +
+    `<tr><td><b>Total</b></td><td class="num">${fmtSigned(tot.vol,fmtUSD)}</td><td class="num">${fmtSigned(tot.price,fmtUSD)}</td><td class="num">${fmtSigned(tot.mar,fmtUSD)}</td><td class="num"><b>${fmtSigned(tot.tot,fmtUSD)}</b></td></tr></table>
+    <div class="summary" style="margin:10px 0 0">Volume = change in impressions at the old price and margin. Price = change in eCPM on the new volume. Margin = change in take rate on the new spend. The three add up to the total. Turquoise adds GP, orange removes it. Hover a bar for its value.</div>`;
+
+  // summary text
+  const top = [...parts].sort((a,b)=>b.tot-a.tot);
+  const up = top.filter(p=>p.tot>0), dn = top.filter(p=>p.tot<0).reverse();
+  document.getElementById('summary').innerHTML = `<b>Diagnosis.</b> ${S.buyer==='All'?'Exchange':S.buyer} GP is ${fmtSigned(dRel('gp'),fmtPct)} per day over the last 7 days vs the prior 28, at a ${fmtPct(R7.margin)} margin. Over the last 30 days GP moved ${fmtSigned(tot.tot,fmtUSD)}: ` +
+    (up.length?`gains led by ${up.slice(0,2).map(p=>`${p.bu} (${fmtSigned(p.tot,fmtUSD)})`).join(' and ')}`:'no buyer grew') +
+    (dn.length?`, offset by ${dn.slice(0,2).map(p=>`${p.bu} (${fmtSigned(p.tot,fmtUSD)})`).join(' and ')}`:'') + `. ${al.filter(a=>a.sev==='critical').length} critical alert(s) need attention.`;
+
+  // charts
+  const full = dates.concat(gpF.fdates), nowI = n-1, off = S.dates.length-n;
+  const pad = arr=> arr.concat(new Array(S.horizon).fill(null));
+  const join = (vals,F)=>{ const a=new Array(n+S.horizon).fill(null); a[n-1]=vals[n-1]; F.fc.forEach((v,i)=>a[n+i]=v); return a; };
+  const band = F=>{ const lo=new Array(n+S.horizon).fill(null), hi=lo.slice(); F.lo.forEach((v,i)=>{lo[n+i]=v; hi[n+i]=F.hi[i];}); return {lo,hi}; };
+  const trendIn = F=> pad(F.trend.slice(off));
+
+  const gpV = daily.map(x=>x.gp), gpB=band(gpF);
+  lineChart('c_gp', {dates:full, nowIndex:nowI, fmt:fmtUSD, series:[
+    {name:'GP per day', color:C.actual, values:pad(gpV), area:true, width:1.6},
+    {name:'7-day average', color:C.avg, values:pad(movingAvg(allDaily.map(x=>x.gp)).slice(off)), width:2.4},
+    {name:'Trend (last 28d)', color:C.fc, values:trendIn(gpF), dash:'2 4', width:1.6},
+    {name:'Forecast', color:C.fc, values:join(gpV,gpF), dash:'6 4', width:2}],
+    bands:[{of:'Forecast', color:C.fc, lo:gpB.lo, hi:gpB.hi}]});
+
+  const mV = daily.map(x=>x.margin), mB=band(mF);
+  lineChart('c_margin', {dates:full, nowIndex:nowI, fmt:v=>fmtPct(v), zero:false, series:[
+    {name:'GP margin', color:C.actual, values:pad(mV), area:false, width:1.6},
+    {name:'7-day average', color:C.avg, values:pad(movingAvg(allDaily.map(x=>x.margin)).slice(off)), width:2.4},
+    {name:'Forecast', color:C.fc, values:join(mV,mF), dash:'6 4', width:2}],
+    bands:[{of:'Forecast', color:C.fc, lo:mB.lo, hi:mB.hi}],
+    thresholds:[{v:S.floor, color:C.red, label:`Floor ${fmtPct(S.floor,0)}`, shadeBelow:true}]});
+
+  const gaV = daily.map(x=>x.gpas), gaB=band(gpasF);
+  lineChart('c_gpas', {dates:full, nowIndex:nowI, fmt:fmtUSD, series:[
+    {name:'GP after serving', color:'#a0c0f8', values:pad(gaV), area:true, width:1.6},
+    {name:'Serving cost', color:PALETTE[1], values:pad(daily.map(x=>x.serving)), width:1.6},
+    {name:'Trend (last 28d)', color:C.fc, values:trendIn(gpasF), dash:'2 4', width:1.6},
+    {name:'Forecast', color:C.fc, values:join(gaV,gpasF), dash:'6 4', width:2}],
+    bands:[{of:'Forecast', color:C.fc, lo:gaB.lo, hi:gaB.hi}]});
+
+  const per = (k)=> buyers.map((bu,i)=>({name:bu, color:PALETTE[S.buyers.indexOf(bu)%PALETTE.length], width:1.8,
+      values:pad(dates.map(d=>{ const x=aggDay(d,[bu]); return x[k]; }))}));
+  const perTrend = (k, seasonal)=> buyers.length===1 ? (()=>{ const F=forecast(S.dates.map(d=>aggDay(d,buyers)[k]), S.dates, S.horizon, seasonal); const v=dates.map(d=>aggDay(d,buyers)[k]); const B=band(F); return {series:[{name:'Forecast', color:C.fc, values:join(v,F), dash:'6 4', width:2}], bands:[{of:'Forecast', color:C.fc, lo:B.lo, hi:B.hi}]}; })() : {series:[],bands:[]};
+  const mk = (id,k,fmt,seasonal,extra={})=>{ const t=perTrend(k,seasonal); lineChart(id, Object.assign({dates:full, nowIndex:nowI, fmt, series:per(k).concat(t.series), bands:t.bands}, extra)); };
+  mk('c_req','req', v=>v.toFixed(2), true);
+  mk('c_imp','imp', v=>fmtNum(v,1), true);
+  mk('c_ecpm','ecpm', v=>'$'+v.toFixed(2), false, {zero:false});
+  mk('c_to','to', v=>fmtPct(v), false, {thresholds:[{v:0.08, color:C.warn, label:'Investigate above 8%', shadeAbove:true}]});
+  mk('c_br','br', v=>fmtPct(v,0), false, {thresholds:[{v:RULES.shapeBR, color:C.warn, label:`Shaping check below ${fmtPct(RULES.shapeBR,0)}`, shadeBelow:true}]});
+
+  // scorecard
+  const rows = buyers.map(bu=>{
+    const R=aggWindow(r,[bu]), B=aggWindow(b,[bu]);
+    const flags = BUYER_RULES.filter(x=>{ if(last<minEnd(x.win)) return false; const w=windowsAt(last,x.win); return x.test(aggWindow(w.r,[bu]),aggWindow(w.b,[bu])); }).map(x=>`<span class="chip ${x.sev}">${x.title}</span>`).join('') || '<span class="chip ok">OK</span>';
+    const ch = (x)=>`<span class="${x>=0?'up':'down'}">${fmtSigned(x,fmtPct)}</span>`;
+    return `<tr><td><span class="sw" style="background:${PALETTE[S.buyers.indexOf(bu)%PALETTE.length]}"></span>${bu}</td><td>${(R.req/R.days).toFixed(3)}</td><td>${fmtPct(R.br)}</td><td>${fmtPct(R.to)}</td><td>${fmtNum(R.imp/R.days,1)} ${ch((R.imp/R.days)/(B.imp/B.days)-1)}</td><td>$${R.ecpm.toFixed(2)} ${ch(R.ecpm/B.ecpm-1)}</td><td>${fmtUSD(R.spend/R.days)}</td><td>${fmtUSD(R.gp/R.days)} ${ch((R.gp/R.days)/(B.gp/B.days)-1)}</td><td class="${R.margin<S.floor?'bad':''}">${fmtPct(R.margin)}</td><td>${fmtUSD(R.gpPerBn)}</td><td><div class="flags">${flags}</div></td></tr>`;
+  }).join('');
+  document.getElementById('table').innerHTML = `<table class="btable"><tr><th>Buyer</th><th>Requests bn/day</th><th>Bid rate</th><th>Timeout</th><th>Impressions m/day</th><th>eCPM</th><th>Spend/day</th><th>GP/day</th><th>GP margin</th><th>GP per bn requests</th><th>Flags</th></tr>${rows}</table>`;
+
+  document.getElementById('method').innerHTML = `<b>How this works.</b> Source: ${S.source} (one row per buyer per day: bid requests, bid rate, timeout rate, impressions won, buyer spend, publisher payout). GP = spend − payout; margin = GP ÷ spend; eCPM = spend ÷ impressions × 1,000; serving cost = bid requests × $${fmtNum(S.cost)} per bn.
+  <b>Alerts</b> compare the last 7 days with the prior 28 unless noted: timeout rate above ${RULES.toLevel*100}%, or up ${RULES.timeoutPP*100} pp or doubled; impressions down ${RULES.volDrop*100}%+ while eCPM is up ${RULES.priceUp*100}%+ (last 30 vs prior 30 days); bid rate down ${RULES.bidDrop*100}%+; buyer or exchange margin below the floor; one buyer giving over ${RULES.conc*100}% of GP growth (last 30 vs prior 30 days); shaping candidate when bid rate is under ${RULES.shapeBR*100}% and GP per bn requests is under ${RULES.shapeX}× serving cost. "Since" is the first day the rule has held without a break.
+  <b>Forecast</b>: day-of-week factors from the full history, a linear trend on the last 28 days of de-seasonalised data, and an 80% band from the fit's residuals that widens with the horizon. Rates (margin, timeout, bid rate, eCPM) use no weekly pattern. When served over http(s), the page re-reads the CSV every 5 minutes.
+  <b>Data</b>: synthetic daily figures generated for the case; 90-day totals per buyer match Quarter B in the case workbook.`;
+}
+
+/* ---------- wiring ---------- */
+async function tryFetch(){
+  try{
+    const res = await fetch(CSV_NAME+'?t='+Date.now(), {cache:'no-store'});
+    if(!res.ok) throw new Error(res.status);
+    ingest(await res.text(), CSV_NAME);
+    return true;
+  }catch(e){ return false; }
+}
+function readFile(f){ const fr=new FileReader(); fr.onload=()=>{ try{ ingest(fr.result, f.name); }catch(err){ alert(err.message); } }; fr.readAsText(f); }
+function showLoader(){ document.getElementById('loader').style.display='flex'; }
+document.getElementById('pick').onclick = ()=>document.getElementById('file').click();
+document.getElementById('reload').onclick = async ()=>{ if(!(location.protocol.startsWith('http') && await tryFetch())) document.getElementById('file').click(); };
+document.getElementById('file').onchange = e=>{ if(e.target.files[0]) readFile(e.target.files[0]); e.target.value=''; };
+['dragover','drop'].forEach(t=> document.addEventListener(t, e=>{ e.preventDefault(); if(t==='drop' && e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); }));
+document.querySelectorAll('#range button').forEach(bt=> bt.onclick=()=>{ document.querySelectorAll('#range button').forEach(x=>x.classList.remove('on')); bt.classList.add('on'); S.range=+bt.dataset.v; render(); });
+document.getElementById('buyer').onchange = e=>{ S.buyer=e.target.value; render(); };
+document.getElementById('horizon').onchange = e=>{ S.horizon=+e.target.value; render(); };
+document.getElementById('floor').onchange = e=>{ S.floor=(+e.target.value||0)/100; render(); };
+document.getElementById('cost').onchange = e=>{ S.cost=+e.target.value||0; render(); };
+let rt; window.addEventListener('resize', ()=>{ clearTimeout(rt); rt=setTimeout(render,150); });
+(async ()=>{
+  const ok = await tryFetch();
+  if(!ok) showLoader();
+  if(location.protocol.startsWith('http')) setInterval(tryFetch, 5*60*1000);
+})();
+</script>
+</body>
+</html>
